@@ -52,3 +52,14 @@ jobs:
           path: ${{ matrix.service }}/target/*.jar
           if-no-files-found: error
           retention-days: 14
+
+      # Docker (uputstvo „DOCKER – prvi deo“): build image-a, probno pokretanje, čišćenje
+      - name: Build Docker image
+        run: docker build -t ${{ matrix.service }} .
+
+      - name: Run Docker container
+        run: docker run -d --name test-${{ matrix.service }} ${{ matrix.service }}
+
+      - name: Stop Docker container
+        if: always()
+        run: docker stop test-${{ matrix.service }} && docker rm test-${{ matrix.service }}
