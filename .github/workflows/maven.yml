@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        # novi servis se dodaje u listu kada se napravi njegov folder
         service: [ client-service, campaign-service, analytics-service, notification-service, api-gateway ]
     defaults:
       run:
@@ -53,13 +53,36 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # Docker (uputstvo „DOCKER – prvi deo“): build image-a, probno pokretanje, čišćenje
-      - name: Build Docker image
-        run: docker build -t ${{ matrix.service }} .
+  compose:
+    name: Docker Compose - ceo sistem
+    runs-on: ubuntu-latest
+    needs: build
 
-      - name: Run Docker container
-        run: docker run -d --name test-${{ matrix.service }} ${{ matrix.service }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Stop Docker container
+      - name: Create .env
+        run: printf 'SPRING_DATASOURCE_USERNAME=postgres\nSPRING_DATASOURCE_PASSWORD=postgres\n' > .env
+
+      - name: Build and start containers
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Show container status
         if: always()
-        run: docker stop test-${{ matrix.service }} && docker rm test-${{ matrix.service }}
+        run: docker compose ps
+
+      - name: Smoke test through API Gateway
+        run: |
+          curl -f http://localhost:8080/actuator/health
+          curl -f http://localhost:8080/api/clients
+          curl -f http://localhost:8080/api/campaigns
+          curl -f http://localhost:8080/api/notifications
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail=100
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
