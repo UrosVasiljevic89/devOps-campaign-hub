@@ -23,6 +23,7 @@ services:
   # --- client-service (Spring MVC + JPA) ---
   client-service:
     build: ./client-service
+    image: campaign-hub/client-service:0.0.1
     container_name: client-service
     env_file:
       - .env
@@ -44,6 +45,7 @@ services:
   # --- campaign-service (WebFlux, WebClient ka client-service) ---
   campaign-service:
     build: ./campaign-service
+    image: campaign-hub/campaign-service:0.0.1
     container_name: campaign-service
     environment:
       CLIENTS_BASE_URL: http://client-service:8081
@@ -63,6 +65,7 @@ services:
   # --- analytics-service (WebFlux) ---
   analytics-service:
     build: ./analytics-service
+    image: campaign-hub/analytics-service:0.0.1
     container_name: analytics-service
     ports:
       - "8083:8083"
@@ -77,6 +80,7 @@ services:
   # --- notification-service (Spring MVC) ---
   notification-service:
     build: ./notification-service
+    image: campaign-hub/notification-service:0.0.1
     container_name: notification-service
     ports:
       - "8084:8084"
@@ -91,6 +95,7 @@ services:
   # --- API Gateway (jedina ulazna tačka) ---
   api-gateway:
     build: ./api-gateway
+    image: campaign-hub/api-gateway:0.0.1
     container_name: api-gateway
     environment:
       CLIENT_SERVICE_URL: http://client-service:8081
