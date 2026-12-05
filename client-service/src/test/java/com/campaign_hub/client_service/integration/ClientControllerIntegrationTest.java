@@ -13,6 +13,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.jayway.jsonpath.JsonPath;
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -82,8 +84,7 @@ class ClientControllerIntegrationTest {
     void deleteClient_returns204_thenGetReturns404() throws Exception {
         String body = mockMvc.perform(post("/api/clients").contentType(MediaType.APPLICATION_JSON).content(VALID_CLIENT))
                 .andReturn().getResponse().getContentAsString();
-        String id = body.replaceAll(".*\"clientId\":(\\d+).*", "$1");
-
+        Integer id = JsonPath.read(body, "$.clientId");
         mockMvc.perform(delete("/api/clients/" + id))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/clients/" + id))

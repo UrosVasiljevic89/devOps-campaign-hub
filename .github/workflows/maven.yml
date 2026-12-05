@@ -91,7 +91,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Create .env
-        run: printf 'SPRING_DATASOURCE_USERNAME=postgres\nSPRING_DATASOURCE_PASSWORD=postgres\n' > .env
+        env:
+          DB_PASS: ${{ secrets.CI_DB_PASSWORD }}
+        run: |
+          echo "SPRING_DATASOURCE_USERNAME=postgres" > .env
+          echo "SPRING_DATASOURCE_PASSWORD=$DB_PASS" >> .env
 
       - name: Build and start containers
         run: docker compose up -d --build --wait --wait-timeout 300
