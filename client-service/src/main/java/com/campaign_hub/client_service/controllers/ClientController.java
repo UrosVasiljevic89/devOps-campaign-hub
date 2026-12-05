@@ -1,5 +1,6 @@
 package com.campaign_hub.client_service.controllers;
 
+import com.campaign_hub.client_service.dto.ClientRequest;
 import com.campaign_hub.client_service.models.Client;
 import com.campaign_hub.client_service.models.ClientStatus;
 import com.campaign_hub.client_service.services.ClientService;
@@ -34,14 +35,14 @@ public class ClientController {
     }
 
     @PostMapping
-    public ResponseEntity<Client> create(@Valid @RequestBody Client client) {
-        Client saved = clientService.create(client);
+    public ResponseEntity<Client> create(@Valid @RequestBody ClientRequest request) {
+        Client saved = clientService.create(request.toEntity());
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @PutMapping("/{id}")
-    public Client update(@PathVariable Long id, @Valid @RequestBody Client client) {
-        return clientService.update(id, client);
+    public Client update(@PathVariable Long id, @Valid @RequestBody ClientRequest request) {
+        return clientService.update(id, request.toEntity());
     }
 
     @DeleteMapping("/{id}")

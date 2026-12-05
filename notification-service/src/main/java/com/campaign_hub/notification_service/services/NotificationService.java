@@ -25,8 +25,10 @@ public class NotificationService {
         notification.setStatus("SENT");
         notification.setSentAt(LocalDateTime.now());
         Notification saved = notificationRepository.save(notification);
-        log.info("Obaveštenje poslato id={} type={} to={}",
-                saved.getNotificationId(), saved.getType(), saved.getRecipient());
+        //log.info("Obaveštenje poslato id={} type={} to={}",
+        //        saved.getNotificationId(), saved.getType(), saved.getRecipient());
+        log.info("Obaveštenje poslato id={} type={}",
+                saved.getNotificationId(), saved.getType());
         return saved;
     }
 
