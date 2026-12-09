@@ -1,0 +1,38 @@
+name: Deploy to Render
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render deploy
+        run: |
+          echo "Triggering Render deploy..."
+          curl -X POST "$RENDER_DEPLOY_HOOK_CLIENT"
+          curl -X POST "$RENDER_DEPLOY_HOOK_CAMPAIGN"
+          curl -X POST "$RENDER_DEPLOY_HOOK_ANALYTICS"
+          curl -X POST "$RENDER_DEPLOY_HOOK_NOTIFICATION"
+          curl -X POST "$RENDER_DEPLOY_HOOK_GATEWAY"
+        env:
+          RENDER_DEPLOY_HOOK_CLIENT: ${{ secrets.RENDER_DEPLOY_HOOK_CLIENT }}
+          RENDER_DEPLOY_HOOK_CAMPAIGN: ${{ secrets.RENDER_DEPLOY_HOOK_CAMPAIGN }}
+          RENDER_DEPLOY_HOOK_ANALYTICS: ${{ secrets.RENDER_DEPLOY_HOOK_ANALYTICS }}
+          RENDER_DEPLOY_HOOK_NOTIFICATION: ${{ secrets.RENDER_DEPLOY_HOOK_NOTIFICATION }}
+          RENDER_DEPLOY_HOOK_GATEWAY: ${{ secrets.RENDER_DEPLOY_HOOK_GATEWAY }}
+
+      - name: Wait for application to start
+        run: |
+          echo "Waiting for application to start..."
+          sleep 60
+
+      - name: Health check
+        run: |
+          echo "Checking health endpoint..."
+          curl -f "$HEALTHCHECK_URL"
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
