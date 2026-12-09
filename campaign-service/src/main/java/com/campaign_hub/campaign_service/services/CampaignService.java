@@ -14,6 +14,9 @@ import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 
+import com.campaign_hub.campaign_service.messaging.CampaignEventPublisher;
+import reactor.core.scheduler.Schedulers;
+
 @Service
 public class CampaignService {
 
@@ -21,10 +24,13 @@ public class CampaignService {
 
     private final CampaignRepository campaignRepository;
     private final ClientApiClient clientApiClient;
+    private final CampaignEventPublisher eventPublisher;
 
-    public CampaignService(CampaignRepository campaignRepository, ClientApiClient clientApiClient) {
+    public CampaignService(CampaignRepository campaignRepository, ClientApiClient clientApiClient,
+                           CampaignEventPublisher eventPublisher) {
         this.campaignRepository = campaignRepository;
         this.clientApiClient = clientApiClient;
+        this.eventPublisher = eventPublisher;
     }
 
     public Flux<Campaign> getAll() {
@@ -40,7 +46,7 @@ public class CampaignService {
                 .switchIfEmpty(Mono.error(new CampaignNotFoundException(id)));
     }
 
-    public Mono<Campaign> create(Campaign campaign) {
+        public Mono<Campaign> create(Campaign campaign) {
         return clientApiClient.findClient(campaign.getClientId())
                 .flatMap(client -> {
                     if (!"ACTIVE".equals(client.status())) {
@@ -52,7 +58,10 @@ public class CampaignService {
                     return campaignRepository.save(campaign);
                 })
                 .doOnNext(saved -> log.info("Kreirana kampanja id={} clientId={}",
-                        saved.getCampaignId(), saved.getClientId()));
+                        saved.getCampaignId(), saved.getClientId()))
+                .flatMap(saved -> Mono.fromRunnable(() -> eventPublisher.publishCampaignCreated(saved))
+                        .subscribeOn(Schedulers.boundedElastic())
+                        .thenReturn(saved));
     }
 
     public Mono<Void> delete(Long id) {
