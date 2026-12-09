@@ -15,6 +15,8 @@ import reactor.core.publisher.Mono;
 
 import static org.mockito.Mockito.when;
 
+import com.campaign_hub.campaign_service.messaging.CampaignEventPublisher;
+
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class CampaignControllerIntegrationTest {
 
@@ -30,6 +32,9 @@ class CampaignControllerIntegrationTest {
 
     @MockitoBean
     private ClientApiClient clientApiClient;
+
+    @MockitoBean
+    private CampaignEventPublisher eventPublisher;
 
     @BeforeEach
     void cleanStore() {

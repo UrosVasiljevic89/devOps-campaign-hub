@@ -25,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import com.campaign_hub.campaign_service.messaging.CampaignEventPublisher;
+
 @ExtendWith(MockitoExtension.class)
 class CampaignServiceTest {
 
@@ -33,6 +35,9 @@ class CampaignServiceTest {
 
     @Mock
     private ClientApiClient clientApiClient;
+
+    @Mock
+    private CampaignEventPublisher eventPublisher;
 
     @InjectMocks
     private CampaignService campaignService;
@@ -52,6 +57,7 @@ class CampaignServiceTest {
                     assertNotNull(saved.getCreatedAt());
                 })
                 .verifyComplete();
+                verify(eventPublisher).publishCampaignCreated(any(Campaign.class));
     }
 
     @Test
@@ -63,6 +69,7 @@ class CampaignServiceTest {
                 .verify();
 
         verify(campaignRepository, never()).save(any());
+        verify(eventPublisher, never()).publishCampaignCreated(any());
     }
 
     @Test
