@@ -8,6 +8,10 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.campaign_hub.client_service.dto.ContactRequest;
+import com.campaign_hub.client_service.dto.ContractRequest;
+import com.campaign_hub.client_service.models.ContactPerson;
+import com.campaign_hub.client_service.models.Contract;
 
 import java.util.List;
 
@@ -49,5 +53,39 @@ public class ClientController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         clientService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/contacts")
+    public List<ContactPerson> getContacts(@PathVariable Long id) {
+        return clientService.getContacts(id);
+    }
+
+    @PostMapping("/{id}/contacts")
+    public ResponseEntity<ContactPerson> addContact(@PathVariable Long id,
+                                                    @Valid @RequestBody ContactRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(clientService.addContact(id, request.toEntity()));
+    }
+
+    @PutMapping("/{id}/contacts/{contactId}/primary")
+    public ContactPerson makePrimary(@PathVariable Long id, @PathVariable Long contactId) {
+        return clientService.makePrimary(id, contactId);
+    }
+
+    @GetMapping("/{id}/contracts")
+    public List<Contract> getContracts(@PathVariable Long id) {
+        return clientService.getContracts(id);
+    }
+
+    @PostMapping("/{id}/contracts")
+    public ResponseEntity<Contract> signContract(@PathVariable Long id,
+                                                 @Valid @RequestBody ContractRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(clientService.signContract(id, request.toEntity()));
+    }
+
+    @PostMapping("/{id}/activate")
+    public Client activate(@PathVariable Long id) {
+        return clientService.activate(id);
     }
 }
