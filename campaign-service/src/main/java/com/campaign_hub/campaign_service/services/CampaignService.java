@@ -11,6 +11,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import com.campaign_hub.campaign_service.models.AdGroup;
+import reactor.core.publisher.Flux;
+import java.util.function.Consumer;
 
 import java.time.LocalDateTime;
 
@@ -68,5 +71,44 @@ public class CampaignService {
         return getById(id)
                 .flatMap(existing -> campaignRepository.deleteById(id))
                 .doOnSuccess(v -> log.info("Obrisana kampanja id={}", id));
+    }
+
+    public Flux<AdGroup> getAdGroups(Long campaignId) {
+        return getById(campaignId)
+                .flatMapMany(campaign -> Flux.fromIterable(campaign.getAdGroups()));
+    }
+
+    public Mono<AdGroup> addAdGroup(Long campaignId, AdGroup adGroup) {
+        return getById(campaignId)
+                .flatMap(campaign -> {
+                    AdGroup added = campaign.addAdGroup(adGroup);
+                    return campaignRepository.save(campaign).thenReturn(added);
+                })
+                .doOnNext(added -> log.info("Dodata ad grupa id={} kampanji id={}",
+                        added.getAdGroupId(), campaignId));
+    }
+
+    public Mono<Campaign> activate(Long campaignId) {
+        return changeStatus(campaignId, Campaign::activate);
+    }
+
+    public Mono<Campaign> pause(Long campaignId) {
+        return changeStatus(campaignId, Campaign::pause);
+    }
+
+    public Mono<Campaign> complete(Long campaignId) {
+        return changeStatus(campaignId, Campaign::complete);
+    }
+
+    public Mono<Campaign> cancel(Long campaignId) {
+        return changeStatus(campaignId, Campaign::cancel);
+    }
+
+    private Mono<Campaign> changeStatus(Long campaignId, Consumer<Campaign> action) {
+        return getById(campaignId)
+                .doOnNext(action)
+                .flatMap(campaignRepository::save)
+                .doOnNext(saved -> log.info("Kampanja id={} je sada {}",
+                        saved.getCampaignId(), saved.getStatus()));
     }
 }
