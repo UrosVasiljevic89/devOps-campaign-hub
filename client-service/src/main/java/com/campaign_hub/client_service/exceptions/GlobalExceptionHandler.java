@@ -10,7 +10,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.ErrorResponse;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -27,6 +26,17 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DuplicateTaxIdException.class)
     public ResponseEntity<Map<String, String>> handleDuplicate(DuplicateTaxIdException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ContactNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleContactNotFound(ContactNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ClientRuleViolationException.class)
+    public ResponseEntity<Map<String, String>> handleRuleViolation(ClientRuleViolationException ex) {
+        log.warn("Prekršeno pravilo: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
     }
 
@@ -48,7 +58,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(Map.of("error", "Neispravna vrednost parametra: " + ex.getName()));
     }
 
-        @ExceptionHandler(Exception.class)
+    @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleUnexpected(Exception ex) {
         if (ex instanceof ErrorResponse errorResponse) {
             return ResponseEntity.status(errorResponse.getStatusCode())
@@ -58,4 +68,5 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of("error", "Došlo je do greške na serveru"));
     }
+
 }

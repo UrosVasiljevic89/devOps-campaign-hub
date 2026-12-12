@@ -16,6 +16,9 @@ import com.campaign_hub.client_service.exceptions.DuplicateTaxIdException;
 import java.time.LocalDateTime;
 import static org.mockito.ArgumentMatchers.any;
 
+import com.campaign_hub.client_service.exceptions.ClientRuleViolationException;
+import com.campaign_hub.client_service.models.ContactPerson;
+
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -109,5 +112,40 @@ class ClientServiceTest {
         when(clientRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ClientNotFoundException.class, () -> clientService.getById(99L));
+    }
+
+    @Test
+    void addContact_addsToClientAndSaves() {
+        Client client = sampleClient();
+        when(clientRepository.findById(1L)).thenReturn(Optional.of(client));
+
+        ContactPerson result = clientService.addContact(1L,
+                new ContactPerson("Ana", "Direktor", "ana@example.com", null, false));
+
+        assertTrue(result.isPrimary());
+        assertEquals(1, client.getContacts().size());
+        verify(clientRepository).flush();
+    }
+
+    @Test
+    void activate_throwsAndDoesNotSave_whenChurnedWithoutContract() {
+        Client client = sampleClient();
+        client.setStatus(ClientStatus.CHURNED);
+        when(clientRepository.findById(1L)).thenReturn(Optional.of(client));
+
+        assertThrows(ClientRuleViolationException.class, () -> clientService.activate(1L));
+        verify(clientRepository, never()).save(any());
+    }
+
+    @Test
+    void update_toActive_goesThroughR5() {
+        Client existing = sampleClient();
+        existing.setStatus(ClientStatus.CHURNED);
+        when(clientRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        Client changes = new Client("Kafic Centar", "123456789", "kafic@example.com", Industry.HOSPITALITY);
+        changes.setStatus(ClientStatus.ACTIVE);
+
+        assertThrows(ClientRuleViolationException.class, () -> clientService.update(1L, changes));
     }
 }

@@ -8,6 +8,9 @@ import com.campaign_hub.client_service.repositories.ClientRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import com.campaign_hub.client_service.models.ContactPerson;
+import com.campaign_hub.client_service.models.Contract;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -45,6 +48,7 @@ public class ClientService {
         return saved;
     }
 
+    @Transactional
     public Client update(Long id, Client updated) {
         Client existing = getById(id);
         if (!existing.getTaxId().equals(updated.getTaxId())
@@ -55,7 +59,9 @@ public class ClientService {
         existing.setTaxId(updated.getTaxId());
         existing.setEmail(updated.getEmail());
         existing.setIndustry(updated.getIndustry());
-        if (updated.getStatus() != null) {
+        if (updated.getStatus() == ClientStatus.ACTIVE) {
+        existing.activate();
+        } else if (updated.getStatus() != null) {
             existing.setStatus(updated.getStatus());
         }
         log.info("Izmenjen klijent id={}", id);
@@ -66,5 +72,50 @@ public class ClientService {
         Client existing = getById(id);
         clientRepository.delete(existing);
         log.info("Obrisan klijent id={}", id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ContactPerson> getContacts(Long clientId) {
+        return List.copyOf(getById(clientId).getContacts());
+    }
+
+    @Transactional
+    public ContactPerson addContact(Long clientId, ContactPerson contact) {
+        Client client = getById(clientId);
+        client.addContact(contact);
+        clientRepository.flush();
+        log.info("Dodata kontakt osoba klijentu id={} primary={}", clientId, contact.isPrimary());
+        return contact;
+    }
+
+    @Transactional
+    public ContactPerson makePrimary(Long clientId, Long contactId) {
+        Client client = getById(clientId);
+        ContactPerson primary = client.makePrimary(contactId);
+        clientRepository.flush();
+        log.info("Primarni kontakt klijenta id={} je sada contactId={}", clientId, contactId);
+        return primary;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Contract> getContracts(Long clientId) {
+        return List.copyOf(getById(clientId).getContracts());
+    }
+
+    @Transactional
+    public Contract signContract(Long clientId, Contract contract) {
+        Client client = getById(clientId);
+        client.signContract(contract);
+        clientRepository.flush();
+        log.info("Potpisan ugovor id={} za klijenta id={}", contract.getContractId(), clientId);
+        return contract;
+    }
+
+    @Transactional
+    public Client activate(Long clientId) {
+        Client client = getById(clientId);
+        client.activate();
+        log.info("Aktiviran klijent id={}", clientId);
+        return clientRepository.save(client);
     }
 }
