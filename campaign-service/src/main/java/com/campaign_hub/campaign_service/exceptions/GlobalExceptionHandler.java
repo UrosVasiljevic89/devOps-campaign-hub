@@ -36,6 +36,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
     }
 
+    @ExceptionHandler(CampaignRuleViolationException.class)
+    public ResponseEntity<Map<String, String>> handleRuleViolation(CampaignRuleViolationException ex) {
+        log.warn("Prekršeno pravilo kampanje: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
+    }
+
     @ExceptionHandler(WebExchangeBindException.class)
     public ResponseEntity<Map<String, String>> handleValidation(WebExchangeBindException ex) {
         Map<String, String> errors = new HashMap<>();

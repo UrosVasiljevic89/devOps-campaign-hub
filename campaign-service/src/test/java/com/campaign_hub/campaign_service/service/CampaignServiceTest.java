@@ -27,6 +27,9 @@ import static org.mockito.Mockito.*;
 
 import com.campaign_hub.campaign_service.messaging.CampaignEventPublisher;
 
+import com.campaign_hub.campaign_service.exceptions.CampaignRuleViolationException;
+import com.campaign_hub.campaign_service.models.AdGroup;
+
 @ExtendWith(MockitoExtension.class)
 class CampaignServiceTest {
 
@@ -98,6 +101,50 @@ class CampaignServiceTest {
 
         StepVerifier.create(campaignService.getAll())
                 .expectNextCount(2)
+                .verifyComplete();
+    }
+
+    @Test
+    void addAdGroup_addsToCampaignAndSaves() {
+        Campaign campaign = newCampaign();
+        campaign.setCampaignId(7L);
+        campaign.setStatus(CampaignStatus.DRAFT);
+        when(campaignRepository.findById(7L)).thenReturn(Mono.just(campaign));
+        when(campaignRepository.save(campaign)).thenReturn(Mono.just(campaign));
+
+        StepVerifier.create(campaignService.addAdGroup(7L,
+                        new AdGroup("Mladi 18-24", true, new BigDecimal("20"))))
+                .assertNext(added -> assertEquals(1L, added.getAdGroupId()))
+                .verifyComplete();
+
+        assertEquals(1, campaign.getAdGroups().size());
+    }
+
+    @Test
+    void activate_failsAndDoesNotSave_withoutActiveAdGroup() {
+        Campaign campaign = newCampaign();
+        campaign.setCampaignId(7L);
+        campaign.setStatus(CampaignStatus.DRAFT);
+        when(campaignRepository.findById(7L)).thenReturn(Mono.just(campaign));
+
+        StepVerifier.create(campaignService.activate(7L))
+                .expectError(CampaignRuleViolationException.class)
+                .verify();
+
+        verify(campaignRepository, never()).save(any());
+    }
+
+    @Test
+    void activate_setsActive_whenAdGroupIsActive() {
+        Campaign campaign = newCampaign();
+        campaign.setCampaignId(7L);
+        campaign.setStatus(CampaignStatus.DRAFT);
+        campaign.addAdGroup(new AdGroup("Mladi 18-24", true, new BigDecimal("20")));
+        when(campaignRepository.findById(7L)).thenReturn(Mono.just(campaign));
+        when(campaignRepository.save(campaign)).thenReturn(Mono.just(campaign));
+
+        StepVerifier.create(campaignService.activate(7L))
+                .assertNext(saved -> assertEquals(CampaignStatus.ACTIVE, saved.getStatus()))
                 .verifyComplete();
     }
 }
