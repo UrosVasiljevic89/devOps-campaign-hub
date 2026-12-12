@@ -107,8 +107,7 @@ public class ClientService {
         Client client = getById(clientId);
         client.signContract(contract);
         clientRepository.flush();
-        log.info("Potpisan ugovor za klijenta id={} od {} do {}", clientId,
-                contract.getStartDate(), contract.getEndDate());
+        log.info("Potpisan ugovor id={} za klijenta id={}", contract.getContractId(), clientId);
         return contract;
     }
 
